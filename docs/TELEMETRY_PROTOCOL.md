@@ -45,6 +45,10 @@ DSH1;42;1;140;4;5600;68;90;01:24.631;01:25.104;01:24.382;4.5;5;3;10;80;68;36;0;1
 - Wi-Fi work runs on a separate FreeRTOS task because portal scans/saves can wait internally. Task-owned WiFiManager communicates with the main USB/render loop using bounded command/status queues. GT7 UDP is owned by the main loop.
 - Device Settings exposes direct GT7/SimHub choices and Reset to Default. Reset does not require an MCU restart.
 
+## Live delta
+
+GT7 `DELTA` is the live gap to the best lap recorded during this session. Samples use car position (`0x004`–`0x00F`) and C-packet `currentLap` (`0x15C`). The trace resets at lap start. It is stored only when that lap was seen from the start and `bestLaptime` equals `lastLaptime` (the lap is the session best). The value is `--` until that happens, including when a best already exists but its position trace was never recorded. SimHub USB has no car position, so its `DELTA` field is `--`. Themes paint a leading `-` as ahead and a leading `+` as behind; `--` stays neutral. No theme has a second cell, so the old completed-lap delta is not shown.
+
 ## Validation
 
 Run formula tests with:
@@ -58,9 +62,11 @@ Run the actual C++ parser and selector tests on a host with g++:
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined tests/telemetry.cpp -o telemetry-tests
 ./telemetry-tests
+g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined -Ilib/GT7DerivedMetrics tests/delta.cpp lib/GT7DerivedMetrics/GT7DerivedMetrics.cpp -o delta-tests
+./delta-tests
 ```
 
-The `Telemetry protocol tests` CI workflow runs both. Formula tests use mocked property values, not an installed SimHub session. C++ tests cover malformed/missing fields, range validation, idle sources, source contention, manual selection, expiry and timer wraparound. Build both panels with `pio run -e esp32 -e esp32-st7789`.
+The `Telemetry protocol tests` CI workflow runs both. Formula tests use mocked property values, not an installed SimHub session. C++ tests cover malformed/missing fields, range validation, idle sources, source contention, manual selection, expiry and timer wraparound, plus synthetic live-delta laps. Build both panels with `pio run -e esp32 -e esp32-st7789`.
 
 ### Hardware acceptance (still required before release)
 

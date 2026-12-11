@@ -41,7 +41,7 @@
 		// Third Column (speed)
 		drawCell(COL[2], ROW[3], state.speed, "speed", "Speed", "center", TFT_WHITE, 4, forceUpdate);
 
-		// 右上：上一圈相對最佳圈的差值。
+		// Live gap to the recorded best lap. "--" until a reference exists.
 		uint16_t lastBestColor = TFT_WHITE;
 		if (state.sessionBestLiveDeltaSeconds.startsWith("-"))
 		{

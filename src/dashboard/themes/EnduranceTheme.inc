@@ -495,7 +495,7 @@
 			tft.drawRoundRect(127, 182, 91, 54, 4, line);
 			tft.setTextColor(muted, TFT_BLACK);
 			tft.setTextDatum(MC_DATUM);
-			tft.drawString("LAST DELTA", 172, 190, 1);
+			tft.drawString("DELTA", 172, 190, 1);
 			tft.setTextDatum(TL_DATUM);
 		}
 		drawEnduranceValueBuffered(130, 199, 85, 29,

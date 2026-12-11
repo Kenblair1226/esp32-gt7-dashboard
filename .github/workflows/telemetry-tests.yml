@@ -1,9 +1,9 @@
 name: Telemetry protocol tests
 on:
   push:
-    paths: ['src/**', 'simhub/**', 'tests/**', '.github/workflows/telemetry-tests.yml']
+    paths: ['src/**', 'simhub/**', 'tests/**', 'lib/GT7DerivedMetrics/**', '.github/workflows/telemetry-tests.yml']
   pull_request:
-    paths: ['src/**', 'simhub/**', 'tests/**', '.github/workflows/telemetry-tests.yml']
+    paths: ['src/**', 'simhub/**', 'tests/**', 'lib/GT7DerivedMetrics/**', '.github/workflows/telemetry-tests.yml']
 permissions:
   contents: read
 jobs:
@@ -14,3 +14,5 @@ jobs:
       - run: node --test tests/simhub-formula.test.mjs
       - run: g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined tests/telemetry.cpp -o /tmp/telemetry-tests
       - run: /tmp/telemetry-tests
+      - run: g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined -Ilib/GT7DerivedMetrics tests/delta.cpp lib/GT7DerivedMetrics/GT7DerivedMetrics.cpp -o /tmp/delta-tests
+      - run: /tmp/delta-tests

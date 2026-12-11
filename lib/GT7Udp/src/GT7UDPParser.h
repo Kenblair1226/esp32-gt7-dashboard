@@ -126,12 +126,14 @@ class GT7_UDP_Parser {
         float getTyreSpeed(int index);
         float getTyreSlipRatio(int index);
         Packet readData();
+        // 'C' once a 368-byte packet has been decoded. currentLap lives only there.
+        char packetVersion() const { return detectedPacketVersion; }
     private: 
         WiFiUDP Udp;
         IPAddress remoteIP;
         Packet packet = {};
         int iv2;
-        char detectedPacketVersion;
+        char detectedPacketVersion = 0;
         char heartbeatMsg;
         std::array<uint8_t, 32> dKey;
         std::array<uint8_t, 32> getAsciiBytes(const std::string& inputString);

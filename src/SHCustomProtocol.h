@@ -184,7 +184,7 @@ struct DashboardState
 	String currentLapTime = "00:00.00";
 	String lastLapTime = "00:00.00";
 	String bestLapTime = "00.00.00";
-	String sessionBestLiveDeltaSeconds = "+0.000";
+	String sessionBestLiveDeltaSeconds = "--";
 	String sessionBestLiveDeltaProgressSeconds = "0.00";
 	String tyrePressureFrontLeft = "00.0";
 	String tyrePressureFrontRight = "00.0";
@@ -556,17 +556,18 @@ private:
 	bool hasReceivedGT7Packet = false;
 	bool gt7CarOnTrack = false;
 
-	// GT7 銵??豢?嚗BS ?擗硃???詻?
+	// GT7 ABS, fuel and the ~38KB position delta traces. One copy, in this
+	// global object. Themes only read the formatted delta string.
 	GT7DerivedMetrics derivedMetrics;
+	GT7LapDeltaSession lapDelta;
+
+	void resetGt7Derived()
+	{
+		derivedMetrics.reset();
+		lapDelta.reset();
+	}
 
 #endif
-
-	void resetLapDifference()
-	{
-		previousBestLapMs = -1;
-		lastProcessedLapMs = -1;
-		gt7LapDifference = "+0.000";
-	}
 
 	String formatLapTimeMs(int32_t milliseconds)
 	{
@@ -590,65 +591,6 @@ private:
 			static_cast<unsigned long>(millisPart));
 
 		return String(buffer);
-	}
-
-	String formatDeltaSeconds(float value)
-	{
-		if (isnan(value))
-		{
-			return "+0.000";
-		}
-
-		char buffer[16];
-		snprintf(buffer, sizeof(buffer), "%+.3f", value);
-		return String(buffer);
-	}
-
-	String formatLastBestDifference(int32_t lastLapMs, int32_t bestLapMs)
-	{
-		if (lastLapMs <= 0 || bestLapMs <= 0)
-		{
-			return "+0.000";
-		}
-
-		const float differenceSeconds =
-			static_cast<float>(lastLapMs - bestLapMs) / 1000.0f;
-
-		return formatDeltaSeconds(differenceSeconds);
-	}
-
-	int32_t parseLapTimeStringMs(String value)
-	{
-		value.trim();
-
-		if (value.length() == 0 || value.indexOf('-') >= 0)
-		{
-			return -1;
-		}
-
-		const int colon = value.indexOf(':');
-		const int dot = value.lastIndexOf('.');
-
-		if (colon < 0 || dot < colon)
-		{
-			return -1;
-		}
-
-		const int32_t minutes = value.substring(0, colon).toInt();
-		const int32_t seconds = value.substring(colon + 1, dot).toInt();
-		String millisText = value.substring(dot + 1);
-
-		while (millisText.length() < 3)
-		{
-			millisText += "0";
-		}
-
-		if (millisText.length() > 3)
-		{
-			millisText = millisText.substring(0, 3);
-		}
-
-		return minutes * 60000L + seconds * 1000L + millisText.toInt();
 	}
 
 	// Connecting ?恍???
@@ -696,7 +638,7 @@ public:
 		//    Serial.println("Test seriale avviato!"); //x debug
 		gameStoppedTimerStarted = false;
 #if INCLUDE_GT7_WIFI
-		derivedMetrics.reset();
+		resetGt7Derived();
 #endif
 
 		// bleGamepadConfig.setAutoReport(true); // in false non invia i comandi a windows
@@ -740,7 +682,7 @@ public:
 			return false;
 		}
 
-        if (!telemetry.gt7.alive(millis())) { derivedMetrics.reset(); resetLapDifference(); }
+        if (!telemetry.gt7.alive(millis())) resetGt7Derived();
 		hasReceivedGT7Packet = true;
 		lastGT7PacketId = packetId;
 		lastGT7PacketTime = millis();
@@ -793,13 +735,26 @@ public:
 		const int currentLap = max(0, static_cast<int>(data.lapCount));
 		const int totalLapCount = max(0, static_cast<int>(data.totalLaps));
 
-		// 銝????雿喳????榆??雿喳??＊蝷?+0.000??
-		state.sessionBestLiveDeltaSeconds =
-			updateLastBestDifference(
+		// Live delta needs C-packet currentLap (0x15C) and position (0x004-0x00F).
+		// Shorter packet versions zero currentLap, so they must not be sampled.
+		if (gt7Telem.packetVersion() == 'C')
+		{
+			lapDelta.onPacket(
+				derivedMetrics.delta,
+				data.lapCount,
+				data.currentLap,
 				data.lastLaptime,
-				data.bestLaptime);
-
-		// 甇斗?雿??＊蝷?Delta P嚗?Ｘ?箸硃?嚗?頠?璇?
+				data.bestLaptime,
+				data.position[0],
+				data.position[1],
+				data.position[2]);
+			char deltaText[16];
+			formatLiveDeltaSeconds(
+				derivedMetrics.delta.delta(),
+				deltaText,
+				sizeof(deltaText));
+			state.sessionBestLiveDeltaSeconds = deltaText;
+		}
 		state.sessionBestLiveDeltaProgressSeconds = "";
 
 		if (totalLapCount > 0)
@@ -1114,8 +1069,8 @@ public:
         next.rpmAlertRangeValid = isfinite(frame.values[6]) && isfinite(frame.values[7]) && frame.values[7] > 0;
         next.revLimitAlertActive = next.rpmAlertRangeValid && next.rpmPercent >= next.rpmRedLineSetting;
         next.currentLapTime = text(8); next.lastLapTime = text(9); next.bestLapTime = text(10);
-        next.sessionBestLiveDeltaSeconds = text(9) == "--" || text(10) == "--" ? "--" :
-            formatLastBestDifference(parseLapTimeStringMs(text(9)), parseLapTimeStringMs(text(10)));
+        // USB telemetry has lap times but no car position, so live delta is unavailable.
+        next.sessionBestLiveDeltaSeconds = "--";
         next.tyrePressureFrontLeft = text(11); next.tyrePressureFrontRight = text(12);
         next.tyrePressureRearLeft = text(13) + "/" + text(14);
         next.fuelValueValid = isfinite(frame.values[15]);
@@ -1153,7 +1108,7 @@ public:
         const TelemetrySource before = telemetry.active;
         const TelemetrySource selected = firstRun ? TelemetrySource::None : telemetry.update(now);
         if (before != selected) {
-            resetLapDifference(); derivedMetrics.reset();
+            resetGt7Derived();
             static_cast<DashboardState &>(*this) = DashboardState();
             if (settingsScreen == SettingsScreen::Closed) invalidateDashboardRenderer();
             else { connectingScreenActive = false; forceUpdate = true; }
@@ -1579,42 +1534,6 @@ public:
 			   value == "true" ||
 			   value == "TRUE" ||
 			   value == "1";
-	}
-
-	int32_t previousBestLapMs = -1;
-	int32_t lastProcessedLapMs = -1;
-    String gt7LapDifference = "+0.000";
-
-	String updateLastBestDifference(
-		int32_t lastLapMs,
-		int32_t bestLapMs)
-	{
-		if (lastLapMs <= 0 || bestLapMs <= 0)
-		{
-			return "+0.000";
-		}
-
-		// ????銝??賣?????銴???芾???甈～?
-		if (lastLapMs == lastProcessedLapMs)
-		{
-			return gt7LapDifference;
-		}
-
-		lastProcessedLapMs = lastLapMs;
-
-		String result = "+0.000";
-
-		if (previousBestLapMs > 0)
-		{
-			result = formatDeltaSeconds(
-				static_cast<float>(lastLapMs - previousBestLapMs) / 1000.0f);
-		}
-
-		// ?砍???摰?嚗??湔靽???雿喳???
-		previousBestLapMs = bestLapMs;
-		gt7LapDifference = result;
-
-		return result;
 	}
 
 #include "dashboard/themes/GT3Theme.inc"

@@ -1,5 +1,11 @@
 #pragma once
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+
+#if defined(ARDUINO)
 #include <Arduino.h>
+#endif
 
 struct GT7MetricsResult {
     float deltaSeconds = 0.0f;
@@ -91,6 +97,53 @@ private:
         float x2, float y2, float z2
     );
 };
+
+// Two 1200-point traces. Keep this in static storage: it is about 38KB.
+static_assert(sizeof(GT7DeltaTracker) < 40 * 1024, "GT7DeltaTracker exceeds 40KB");
+
+// Live gap versus the best lap recorded by GT7DeltaTracker.
+// A lap is stored only when it was seen from the start line and bestLaptime
+// equals that lap (it is the session best). The tracker then keeps it when
+// it is the first stored trace or faster than the one it already has.
+class GT7LapDeltaSession {
+public:
+    void reset();
+    void onPacket(
+        GT7DeltaTracker &tracker,
+        int16_t lapCount,
+        int32_t currentLapMs,
+        int32_t lastLapMs,
+        int32_t bestLapMs,
+        float x,
+        float y,
+        float z);
+
+private:
+    int16_t trackedLap = -32768;
+    int32_t lastCurrentLapMs = -1;
+    bool haveLap = false;
+    bool lapStartedAtLine = false;
+    bool sawSample = false;
+
+    // Integral enum values, so C++11 does not need an out-of-line definition.
+    enum : int32_t {
+        kLapStartWindowMs = 3000,
+        kTimerResetDropMs = 1500
+    };
+};
+
+// "--" when the tracker has no reference yet. Otherwise "+/-seconds" to 3 decimals.
+inline void formatLiveDeltaSeconds(float seconds, char *out, size_t outSize)
+{
+    if (out == nullptr || outSize == 0)
+        return;
+    if (!(seconds == seconds) || seconds > 1.0e8f || seconds < -1.0e8f)
+    {
+        snprintf(out, outSize, "--");
+        return;
+    }
+    snprintf(out, outSize, "%+.3f", static_cast<double>(seconds));
+}
 
 class GT7DerivedMetrics {
 public:

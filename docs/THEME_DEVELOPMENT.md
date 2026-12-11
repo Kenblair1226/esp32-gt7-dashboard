@@ -38,7 +38,7 @@ Display brightness is stored separately in the same `gt7dash` Preferences namesp
 
 - RPM percentage, engine RPM, alert range validity, min-alert position and rev-limit state
 - gear and speed
-- current, last and best lap times and live delta
+- current, last and best lap times and live delta (`--` until a recorded best exists, and in SimHub USB mode)
 - tyre temperatures and the existing REM/LAP/POS display fields
 - fuel display data
 - throttle/brake input and filtered applied values
