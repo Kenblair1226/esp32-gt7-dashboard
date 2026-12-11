@@ -342,3 +342,79 @@ void GT7DerivedMetrics::reset(){
     fuel.reset();
     delta.reset();
 }
+
+void GT7LapDeltaSession::reset()
+{
+    trackedLap = -32768;
+    lastCurrentLapMs = -1;
+    haveLap = false;
+    lapStartedAtLine = false;
+    sawSample = false;
+}
+
+void GT7LapDeltaSession::onPacket(
+    GT7DeltaTracker &tracker,
+    int16_t lapCount,
+    int32_t currentLapMs,
+    int32_t lastLapMs,
+    int32_t bestLapMs,
+    float x,
+    float y,
+    float z)
+{
+    if (!isfinite(x) || !isfinite(y) || !isfinite(z))
+        return;
+
+    // GT7 sets bestLaptime to the lap that was just completed when that lap
+    // is the session best. A slower lap leaves bestLaptime unchanged.
+    const bool completedIsBest = lastLapMs > 0 && bestLapMs == lastLapMs;
+
+    const bool lapRewound = haveLap && lapCount < trackedLap;
+    if (!haveLap || lapRewound)
+    {
+        if (lapRewound)
+            tracker.reset();
+        tracker.beginLap();
+        trackedLap = lapCount;
+        haveLap = true;
+        lapStartedAtLine = false;
+        sawSample = false;
+        lastCurrentLapMs = -1;
+    }
+    else if (lapCount > trackedLap)
+    {
+        const bool singleLap =
+            lapCount == static_cast<int16_t>(trackedLap + 1);
+        if (singleLap && lapStartedAtLine && completedIsBest)
+            tracker.endLap(static_cast<uint32_t>(lastLapMs));
+        tracker.beginLap();
+        trackedLap = lapCount;
+        lapStartedAtLine = false;
+        sawSample = false;
+        lastCurrentLapMs = -1;
+    }
+    else if (
+        sawSample &&
+        lastCurrentLapMs > kLapStartWindowMs &&
+        currentLapMs >= 0 &&
+        currentLapMs + kTimerResetDropMs < lastCurrentLapMs)
+    {
+        // currentLap wrapped before lapCount. Keep the trace only if this
+        // buffer actually started at the line and the lap is the session best.
+        if (lapStartedAtLine && completedIsBest)
+            tracker.endLap(static_cast<uint32_t>(lastLapMs));
+        tracker.beginLap();
+        lapStartedAtLine = false;
+        sawSample = false;
+        lastCurrentLapMs = -1;
+    }
+
+    if (currentLapMs < 0)
+        return;
+
+    if (!sawSample)
+        lapStartedAtLine = currentLapMs < kLapStartWindowMs;
+    sawSample = true;
+    lastCurrentLapMs = currentLapMs;
+    tracker.sample(x, y, z, static_cast<uint32_t>(currentLapMs));
+}

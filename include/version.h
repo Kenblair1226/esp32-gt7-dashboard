@@ -1,3 +1,3 @@
 #pragma once
 
-inline constexpr char GT7_DASH_VERSION[] = "1.8.0";
+inline constexpr char GT7_DASH_VERSION[] = "2.0.2";

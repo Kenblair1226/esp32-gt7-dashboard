@@ -1,4 +1,25 @@
 {
+  "2.0.2": [
+    "Fixed Direct GT7 setup after a factory reset or a canceled Wi-Fi setup. The setup QR code stays available until Wi-Fi connects or setup is canceled.",
+    "Kept the setup hotspot available after failed connection attempts and added an on-screen Try Again prompt.",
+    "Previously verified Wi-Fi connections retry in the background when temporarily offline. Wi-Fi settings from older firmware require one successful setup after upgrading."
+  ],
+  "2.0.1": [
+    "Fixed blank reverse gear in Mono and blank neutral/reverse gears in Retro and Radar when using SimHub.",
+    "Matched Mono neutral and reverse letters with consistent full-stroke glyphs while preserving the numeric gear style."
+  ],
+  "2.0.0": [
+    "Added explicit Direct GT7 Wi-Fi and SimHub USB connection modes with persistent on-device selection.",
+    "Added a shared SimHub Custom Protocol for all seven dashboard themes, including missing-value handling and transient neutral filtering.",
+    "Redesigned first-time touch, Wi-Fi, connection and reset flows with recoverable setup and direct connection switching from the Waiting screen.",
+    "Updated Device Settings and bilingual SimHub documentation for the new dual-source workflow."
+  ],
+  "1.9.1": [
+    "Redesigned the Wi-Fi setup screen with a QR code for joining GT7-DASH-SETUP, clearer manual connection instructions and the setup address."
+  ],
+  "1.9.0": [
+    "Added the Endurance dashboard theme, optimized for at-a-glance race telemetry with shift lights, a central gear display, lap timing, tyre temperatures, pedal inputs and fuel strategy."
+  ],
   "1.8.0": [
     "Added EV detection from GT7 fuel-capacity telemetry across all six dashboard themes.",
     "Added compact whole-number EV energy display and vehicle-aware FUEL or EV labels.",
