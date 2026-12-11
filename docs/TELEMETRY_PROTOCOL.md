@@ -45,6 +45,10 @@ DSH1;42;1;140;4;5600;68;90;01:24.631;01:25.104;01:24.382;4.5;5;3;10;80;68;36;0;1
 - Wi-Fi work runs on a separate FreeRTOS task because portal scans/saves can wait internally. Task-owned WiFiManager communicates with the main USB/render loop using bounded command/status queues. GT7 UDP is owned by the main loop.
 - Device Settings exposes direct GT7/SimHub choices and Reset to Default. Reset does not require an MCU restart.
 
+## Grid position
+
+GT7 `POS` is the pre-start grid, `RaceStartPosition`/`preRaceNumCars` (`0x84`/`0x86`), formatted `3/16`. Either field at `-1` displays `--`. The game clears both when the race starts and does not send a live running position. SimHub still forwards its own Position property.
+
 ## Validation
 
 Run formula tests with:
@@ -58,9 +62,11 @@ Run the actual C++ parser and selector tests on a host with g++:
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined tests/telemetry.cpp -o telemetry-tests
 ./telemetry-tests
+g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined -Isrc tests/position.cpp -o position-tests
+./position-tests
 ```
 
-The `Telemetry protocol tests` CI workflow runs both. Formula tests use mocked property values, not an installed SimHub session. C++ tests cover malformed/missing fields, range validation, idle sources, source contention, manual selection, expiry and timer wraparound. Build both panels with `pio run -e esp32 -e esp32-st7789`.
+The `Telemetry protocol tests` CI workflow runs both. Formula tests use mocked property values, not an installed SimHub session. C++ tests cover malformed/missing fields, range validation, idle sources, source contention, manual selection, expiry and timer wraparound, plus grid-position formatting. Build both panels with `pio run -e esp32 -e esp32-st7789`.
 
 ### Hardware acceptance (still required before release)
 

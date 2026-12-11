@@ -17,6 +17,7 @@
 #include <map>
 #include <BleGamepad.h> // libreria bluetooth
 #include <GT7DerivedMetrics.h>
+#include "RacePosition.h"
 #include "version.h"
 
 static LGFX tft;
@@ -446,7 +447,7 @@ private:
 		themePreviewData.sessionBestLiveDeltaProgressSeconds = "-0.24";
 		// These legacy protocol fields currently carry REM, POS, LAP and FUEL.
 		themePreviewData.tyrePressureFrontLeft = "4";
-		themePreviewData.tyrePressureFrontRight = "5";
+		themePreviewData.tyrePressureFrontRight = "3/16";
 		themePreviewData.tyrePressureRearLeft = "3/10";
 		themePreviewData.brakeBias = "80";
 		themePreviewData.fuelAlertActive = "60";
@@ -812,14 +813,15 @@ public:
 		}
 
 		// ?桀?撠??芣?鞈賢?韏瑁?雿蔭嚗???鞈賭葉?????
-		if (data.RaceStartPosition > 0)
-		{
-			state.tyrePressureFrontRight = String(data.RaceStartPosition);
-		}
-		else
-		{
-			state.tyrePressureFrontRight = "--";
-		}
+		// RaceStartPosition (0x84) and preRaceNumCars (0x86) are the pre-start
+		// grid. Both become -1 once the race starts. GT7 does not send a live position.
+		char positionText[16];
+		formatRaceStartPosition(
+			data.RaceStartPosition,
+			data.preRaceNumCars,
+			positionText,
+			sizeof(positionText));
+		state.tyrePressureFrontRight = positionText;
 
 		// 瘝寥??曉?瘥?
 		// Normalize ICE and EV energy into separate display and progress values.

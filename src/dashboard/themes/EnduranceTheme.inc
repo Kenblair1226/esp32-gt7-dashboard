@@ -444,9 +444,13 @@
 		}
 
 		drawEnduranceShiftLights(state, redraw);
+		// The GRID value is 36px wide. Shrink "3/16" and "20/20" so they stay inside it.
+		const float gridScale = state.tyrePressureFrontRight.length() >= 5 ? 0.58f
+			: state.tyrePressureFrontRight.length() == 4 ? 0.74f : 0.82f;
 		drawEnduranceValue(7, 34, 36, 20, state.tyrePressureFrontRight,
 			"endurancePosition", TFT_WHITE, TFT_BLACK,
-			&fonts::FreeSans12pt7b, MC_DATUM, redraw, 0.82f, 0.84f);
+			&fonts::FreeSans12pt7b, MC_DATUM, redraw, gridScale,
+			gridScale > 0.8f ? 0.84f : gridScale);
 		String lapDisplay = state.tyrePressureRearLeft;
 		const int lapSeparator = lapDisplay.indexOf('/');
 		if (lapSeparator > 0)

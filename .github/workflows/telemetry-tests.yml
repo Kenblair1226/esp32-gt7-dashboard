@@ -14,3 +14,5 @@ jobs:
       - run: node --test tests/simhub-formula.test.mjs
       - run: g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined tests/telemetry.cpp -o /tmp/telemetry-tests
       - run: /tmp/telemetry-tests
+      - run: g++ -std=c++11 -Wall -Wextra -pedantic -fsanitize=address,undefined -Isrc tests/position.cpp -o /tmp/position-tests
+      - run: /tmp/position-tests

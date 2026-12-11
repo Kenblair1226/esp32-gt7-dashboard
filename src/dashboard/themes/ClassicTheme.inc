@@ -144,7 +144,9 @@
 
 		// 剩餘圈數、位置、圈數、低油量警示
 		drawCell(COL[3], ROW[3], state.tyrePressureFrontLeft, "tyrePressureFrontLeft", "REM", "center", TFT_CYAN, 4, forceUpdate);
-		drawCell(COL[4], ROW[3], state.tyrePressureFrontRight, "tyrePressureFrontRight", "POS", "center", TFT_CYAN, 4, forceUpdate);
+		// Font 4 fits "3/16" in the cell. A two-digit grid such as "20/20" uses font 2.
+		drawCell(COL[4], ROW[3], state.tyrePressureFrontRight, "tyrePressureFrontRight", "POS", "center", TFT_CYAN,
+			state.tyrePressureFrontRight.length() > 4 ? 2 : 4, forceUpdate);
 		drawCell(COL[3], ROW[4], state.tyrePressureRearLeft, "tyrePressureRearLeft", "LAP", "center", TFT_CYAN, 4, forceUpdate);
 		drawCell(
 			COL[4],

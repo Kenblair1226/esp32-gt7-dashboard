@@ -117,10 +117,12 @@
 			DashboardLayout::BOTTOM_W[2] - 4, DashboardLayout::BOTTOM_VALUE_H,
 			lapCounterDisplay, "gt3Lap", TFT_WHITE, &fonts::FreeSans12pt7b,
 			MC_DATUM, forceUpdate, 0.56f, 0.74f);
+		// FreeSans12pt at 0.82 fits "3/16" in the 41px cell. "20/20" needs a smaller scale.
+		const float posScale = state.tyrePressureFrontRight.length() >= 5 ? 0.66f : 0.82f;
 		drawDashboardValue(DashboardLayout::BOTTOM_X[3] + 2, DashboardLayout::BOTTOM_VALUE_Y,
 			DashboardLayout::BOTTOM_W[3] - 4, DashboardLayout::BOTTOM_VALUE_H,
 			state.tyrePressureFrontRight, "gt3Pos", tft.color565(160, 60, 255), &fonts::FreeSans12pt7b,
-			MC_DATUM, forceUpdate, 0.82f, 0.80f);
+			MC_DATUM, forceUpdate, posScale, posScale > 0.8f ? 0.80f : posScale);
 		drawCompactStatus(DashboardLayout::BOTTOM_X[4] + 2, DashboardLayout::BOTTOM_VALUE_Y,
 			DashboardLayout::BOTTOM_W[4] - 4, DashboardLayout::BOTTOM_VALUE_H,
 			"gt3Abs", absOn, tft.color565(57, 255, 20), forceUpdate);
